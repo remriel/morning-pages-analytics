@@ -46,7 +46,9 @@ These charts count literal English word cues. They do not interpret context, neg
 
 ### Set your goal and vocabulary
 
-Settings are organized into **Writing**, **Word lists**, **History**, and **Folders**.
+Settings are organized into **Writing**, **Word lists**, **History**, **Folders**, and **Advanced**.
+
+Use **Advanced** to set a minimum or maximum number of characters per note. Notes outside the range are skipped in live stats, history, and word clouds. Both limits are off by default. The count includes the full Markdown note and its properties.
 
 In **Writing**, set **Daily word goal** to any positive whole number, including goals below the default of 750. The goal updates the live tracker, history charts, calendar, completion totals, and streaks, including past goal completion.
 

@@ -1,7 +1,7 @@
 const { GROUPS } = require("./analysis.js");
 const { DATE_FORMAT_PRESETS, normalizeFolderRule, normalizeFolders } = require("./history.js");
 
-const SECTIONS = { writing: "Writing", words: "Word lists", history: "History", folders: "Folders" };
+const SECTIONS = { writing: "Writing", words: "Word lists", history: "History", folders: "Folders", advanced: "Advanced" };
 const GROUP_LABELS = { feelings: "Feelings", topics: "Topics", mindset: "Mindset", time: "Time orientation", senses: "Senses", pronouns: "Pronouns" };
 const element = (parent, tag, className, text) => {
   const node = parent.ownerDocument.createElement(tag);
@@ -52,6 +52,7 @@ function createSettingsTab(PluginSettingTab, Setting) {
       if (this.section === "words") this.renderWords(panel);
       if (this.section === "history") this.renderHistory(panel);
       if (this.section === "folders") this.renderFolders(panel);
+      if (this.section === "advanced") this.renderAdvanced(panel);
       const support = element(root, "footer", "mpa-settings-support");
       element(support, "p", "", "If this plugin adds value for you and you would like to help support continued development, please use the button below:");
       const coffee = element(support, "a", "mpa-settings-coffee", "Buy Me a Coffee");
@@ -96,6 +97,44 @@ function createSettingsTab(PluginSettingTab, Setting) {
           });
         });
       element(panel, "p", "mpa-settings-note", "Try 100 or 300 for a shorter session, 750 for traditional morning pages, or 1000 and above for a longer practice.");
+    }
+
+    renderAdvanced(panel) {
+      this.heading(panel, "Analysis character limits", "Notes outside this range are skipped in live stats, history, and word clouds. The limits count the full Markdown note, including properties. Leave either field blank to turn off that limit.");
+      const inputs = {};
+      for (const [key, name] of [
+        ["minCharacters", "Minimum characters"],
+        ["maxCharacters", "Maximum characters"],
+      ]) {
+        new Setting(panel).setName(name).addText((text) => {
+          const input = text.inputEl;
+          text.setValue(String(this.plugin.preferences[key] ?? ""));
+          input.type = "number";
+          input.min = "0";
+          input.placeholder = "No limit";
+          input.step = "1";
+          labelInput(input, name);
+          inputs[key] = input;
+        });
+      }
+      const status = element(panel, "p", "mpa-settings-status");
+      status.setAttribute("role", "status");
+      new Setting(panel).addButton((button) => button.setButtonText("Apply limits").onClick(async () => {
+        const min = inputs.minCharacters.value === "" ? null : Number(inputs.minCharacters.value);
+        const max = inputs.maxCharacters.value === "" ? null : Number(inputs.maxCharacters.value);
+        const minValid = !inputs.minCharacters.validity.badInput && (min === null || (Number.isSafeInteger(min) && min >= 0));
+        const maxValid = !inputs.maxCharacters.validity.badInput && (max === null || (Number.isSafeInteger(max) && max >= 0 && (min === null || max >= min)));
+        inputs.minCharacters.setAttribute("aria-invalid", String(!minValid));
+        inputs.maxCharacters.setAttribute("aria-invalid", String(!maxValid));
+        if (!minValid || !maxValid) {
+          status.textContent = "Enter whole numbers of zero or more. The maximum must be at least as large as the minimum.";
+          return;
+        }
+        Object.assign(this.plugin.preferences, { minCharacters: min, maxCharacters: max });
+        status.textContent = "Updating analysis…";
+        await this.plugin.applyAnalysisSettings();
+        status.textContent = this.plugin.status || "Character limits applied.";
+      }));
     }
 
     scheduleWordRefresh() {

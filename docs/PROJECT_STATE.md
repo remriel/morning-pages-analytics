@@ -1,3 +1,7 @@
+# 0.6.8 analysis character limits
+
+RESUME HERE: Advanced settings store nullable inclusive limits. Live stats, history indexing, and historical vocabulary check the full Markdown string length before analysis. History records persist the length; applying a limit rebuilds older records that lack it. A blank setting disables that bound.
+
 # 0.6.7 support footer
 
 RESUME HERE. Morning Pages Analytics 0.6.7 is published at https://github.com/remriel/morning-pages-analytics/releases/tag/0.6.7. Source commit e22fca8 is tagged 0.6.7. Codex verified CI and release assets. No release work remains.

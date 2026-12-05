@@ -164,6 +164,31 @@ test("excluded folders remove cached, live, daily and nested notes from all hist
   restarted.preferences.excludedFolders = [];
   await restarted.applyFolderChange();
   assert.equal(restarted.records.size, 4, "removing an exclusion restores indexing");
+  const oversized = make("Daily/2026-11-04.md", "oversizedword ".padEnd(100000, " "));
+  const boundary = make("Daily/2026-11-05.md", "boundaryword ".padEnd(99999, " "));
+  const short = make("Daily/2026-11-06.md", "tiny");
+  files.push(oversized, boundary, short);
+  await restarted.refreshHistory();
+  assert(restarted.records.has(oversized.path), "limits are off by default");
+  const previousDays = history.groupDays(restarted.records.values());
+  Object.assign(restarted.preferences, { minCharacters: 5, maxCharacters: 99999 });
+  await restarted.applyAnalysisSettings();
+  assert(!restarted.records.has(oversized.path));
+  assert(!restarted.records.has(short.path));
+  assert(restarted.records.has(boundary.path), "the maximum is inclusive");
+  await restarted.inspect(oversized);
+  assert.match(restarted.live.message, /Analysis skipped/);
+  assert(!restarted.live.stats);
+  const previousVocabulary = await restarted.collectVocabulary(previousDays.flatMap(day => day.entries));
+  assert(!previousVocabulary.counts.has("oversizedword"));
+  assert(previousVocabulary.counts.has("boundaryword"));
+  boundary.text += " ";
+  await restarted.updatePaths([boundary.path]);
+  assert(!restarted.records.has(boundary.path), "an edit can cross the limit");
+  restarted.preferences.maxCharacters = null;
+  await restarted.applyAnalysisSettings();
+  assert(restarted.records.has(oversized.path), "clearing the maximum restores indexing");
+
   // Exclusion changes while a read is in flight must not publish live stats.
   let finishRead, readStarted;
   const started = new Promise(resolve => { readStarted = resolve; });

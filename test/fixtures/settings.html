@@ -174,6 +174,18 @@
     assert(plugin.customFolders[1] === "Journal/Morning Pages", "Suggested path was not applied");
     await change("Folder 2 path", "Thoughts"); await change("Folder 2 date source", "creation");
     assert(plugin.customFolders[1] === "Thoughts" && plugin.folderDateRules.Thoughts.source === "creation", "Adding folders regressed");
+    await nav("advanced");
+    const applyLimits = [...root.querySelectorAll("button")].find(button => button.textContent === "Apply limits");
+    assert(control("Minimum characters").value === "" && control("Maximum characters").value === "", "Limits should be blank by default");
+    await change("Minimum characters", "100000"); await change("Maximum characters", "99999");
+    applyLimits.click(); await delay();
+    assert(control("Maximum characters").getAttribute("aria-invalid") === "true", "Inverted limits should be rejected");
+    await change("Minimum characters", "0");
+    applyLimits.click(); await delay();
+    assert(plugin.saved.minCharacters === 0 && plugin.saved.maxCharacters === 99999, "Valid limits should be saved");
+    await change("Maximum characters", "");
+    applyLimits.click(); await delay();
+    assert(plugin.saved.maxCharacters === null, "Blank maximum should disable the limit");
     await nav("words"); await change("Category group", "topics"); await change("Category", "work");
     clearTimeout(plugin.analysisTimer);
     assert(errors.length === 0, `Uncaught errors: ${errors.join("; ")}`);

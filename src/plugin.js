@@ -138,7 +138,7 @@ module.exports = class MorningPagesAnalytics extends Plugin {
   daily = DEFAULT_DAILY;
   customFolders = [];
   folderDateRules = {};
-  preferences = { wordGoal: 750, customWords: {}, wordListOverrides: {}, dateFormat: "", includeSubfolders: true, excludedFolders: [], defaultRange: null, lastHistoryRange: null, noteOrder: "newest" };
+  preferences = { minCharacters: null, maxCharacters: null, wordGoal: 750, customWords: {}, wordListOverrides: {}, dateFormat: "", includeSubfolders: true, excludedFolders: [], defaultRange: null, lastHistoryRange: null, noteOrder: "newest" };
   folderTimer = null;
   activeFile = null;
   revision = 0;
@@ -155,7 +155,11 @@ module.exports = class MorningPagesAnalytics extends Plugin {
         return [folder, normalizeFolderRule(rule)];
       }));
       const saved = data?.preferences || {};
+      const maxCharacters = Number.isSafeInteger(saved.maxCharacters) && saved.maxCharacters >= 0
+        ? saved.maxCharacters : null;
       this.preferences = {
+        minCharacters: Number.isSafeInteger(saved.minCharacters) && saved.minCharacters >= 0 && (maxCharacters === null || saved.minCharacters <= maxCharacters) ? saved.minCharacters : null,
+        maxCharacters,
         wordGoal: Number.isSafeInteger(saved.wordGoal) && saved.wordGoal > 0 ? saved.wordGoal : 750,
         customWords: saved.customWords && typeof saved.customWords === "object" ? saved.customWords : {},
         wordListOverrides: normalizeWordListOverrides(saved.wordListOverrides),
@@ -166,7 +170,9 @@ module.exports = class MorningPagesAnalytics extends Plugin {
         lastHistoryRange: savedHistoryRange(saved.lastHistoryRange),
         noteOrder: saved.noteOrder === "oldest" ? "oldest" : "newest",
       };
-      for (const path of this.records.keys()) if (isExcluded({ path }, this.preferences.excludedFolders)) this.records.delete(path);
+      for (const [path, entry] of this.records) {
+        if (!this.isWithinCharacterLimits(entry.characters) || isExcluded({ path }, this.preferences.excludedFolders)) this.records.delete(path);
+      }
       configureAnalysis(this.preferences.wordGoal, this.preferences.customWords, this.preferences.wordListOverrides);
     }, () => {});
     this.addSettingTab(new MorningPagesSettingsTab(this.app, this));
@@ -262,6 +268,17 @@ module.exports = class MorningPagesAnalytics extends Plugin {
       if (isExcluded(file, this.preferences.excludedFolders)) {
         this.editSession = null;
         this.live = { name: file.basename, message: "This note is in an excluded folder." };
+        this.drawStats();
+        return;
+      }
+      if (!this.isWithinCharacterLimits(text.length)) {
+        this.lastInspection = null;
+        this.editSession = null;
+        const { minCharacters, maxCharacters } = this.preferences;
+        const limit = minCharacters !== null && text.length < minCharacters
+          ? `The minimum is ${minCharacters.toLocaleString()}.`
+          : `The maximum is ${maxCharacters.toLocaleString()}.`;
+        this.live = { name: file.basename, message: `Analysis skipped. This note has ${text.length.toLocaleString()} characters. ${limit}` };
         this.drawStats();
         return;
       }
@@ -388,16 +405,23 @@ module.exports = class MorningPagesAnalytics extends Plugin {
     if (this.activeFile && this.statsViews.size) void this.inspect(this.activeFile);
   }
 
+  isWithinCharacterLimits(characters) {
+    const { minCharacters, maxCharacters } = this.preferences;
+    return (minCharacters === null || characters >= minCharacters) &&
+      (maxCharacters === null || characters <= maxCharacters);
+  }
+
   async indexFile(file, date, force) {
     const path = file.path;
     const { ctime, mtime, size } = file.stat;
     const before = this.records.get(path);
     const analysisKey = JSON.stringify({ customWords: this.preferences.customWords || {}, wordListOverrides: this.preferences.wordListOverrides || {} });
-    if (!force && before?.analysisKey === analysisKey && before?.ctime === ctime && before.mtime === mtime && before.size === size && before.date === date) return false;
+    if (!force && before && this.isWithinCharacterLimits(before.characters) && before.analysisKey === analysisKey && before?.ctime === ctime && before.mtime === mtime && before.size === size && before.date === date) return false;
     const text = await this.app.vault.cachedRead(file);
     if (this.stopped || isExcluded(file, this.preferences.excludedFolders) || this.app.vault.getAbstractFileByPath(path) !== file || file.stat.mtime !== mtime || file.stat.size !== size) return false;
+    if (!this.isWithinCharacterLimits(text.length)) return this.records.delete(path);
     const wordSettings = JSON.parse(analysisKey);
-    this.records.set(path, { path, date, ctime, mtime, size, analysisKey, ...recordStats(analyzeWriting(noteBody(text), wordSettings.customWords, wordSettings.wordListOverrides)) });
+    this.records.set(path, { path, date, ctime, mtime, size, characters: text.length, analysisKey, ...recordStats(analyzeWriting(noteBody(text), wordSettings.customWords, wordSettings.wordListOverrides)) });
     return true;
   }
 
@@ -459,6 +483,9 @@ module.exports = class MorningPagesAnalytics extends Plugin {
     await this.ready;
     if (this.refreshing) await this.refreshing;
     if (this.flushing) await this.flushing;
+    for (const [path, entry] of this.records) {
+      if (!this.isWithinCharacterLimits(entry.characters)) this.records.delete(path);
+    }
     configureAnalysis(this.preferences.wordGoal, this.preferences.customWords, this.preferences.wordListOverrides);
     await this.persist();
     await this.refreshHistory();
@@ -485,6 +512,7 @@ module.exports = class MorningPagesAnalytics extends Plugin {
         if (!file || isExcluded(file, this.preferences.excludedFolders) || file.stat.mtime !== entry.mtime || file.stat.size !== entry.size) return false;
         const text = await this.app.vault.cachedRead(file);
         if (isExcluded(file, this.preferences.excludedFolders) || file.stat.mtime !== entry.mtime || file.stat.size !== entry.size) return false;
+        if (!this.isWithinCharacterLimits(text.length)) return false;
         combineKeywords(counts, keywordCounts(noteBody(text)));
         words += entry.words;
         return true;

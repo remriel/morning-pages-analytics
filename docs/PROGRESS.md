@@ -1,3 +1,7 @@
+# 0.6.8 analysis character limits
+
+Implemented Advanced settings with two independent limits disabled by default. The local browser-enabled suite passed all 30 tests, including the 99,999/100,000 boundary, cached history removal, and settings validation. The tagged release workflow builds and publishes distribution assets.
+
 # 0.6.7 support footer
 
 100% complete. Added the support copy and single Buy Me a Coffee link, reviewed the patch, passed all 30 local tests with the browser required, and published 0.6.7 through GitHub Actions run 45928239806. Confirmed Latest, verified nine download SHA-256 digests and all four ZIP entries, and checked packaged footer code and artwork. No release blockers or remaining release steps. Native Obsidian appearance and click behavior remain unverified.

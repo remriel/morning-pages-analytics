@@ -97,7 +97,7 @@ function loadRecords(data) {
   if (data?.version !== CACHE_VERSION || !Array.isArray(data.entries)) return records;
   for (const entry of data.entries) {
     if (!entry || typeof entry.path !== "string" || !validDay(entry.date)) continue;
-    records.set(entry.path, { path: entry.path, date: entry.date, analysisKey: typeof entry.analysisKey === "string" ? entry.analysisKey : "", ctime: safeCount(entry.ctime), mtime: safeCount(entry.mtime), size: safeCount(entry.size), ...recordStats(entry) });
+    records.set(entry.path, { path: entry.path, date: entry.date, analysisKey: typeof entry.analysisKey === "string" ? entry.analysisKey : "", ctime: safeCount(entry.ctime), mtime: safeCount(entry.mtime), size: safeCount(entry.size), characters: entry.characters, ...recordStats(entry) });
   }
   return records;
 }
