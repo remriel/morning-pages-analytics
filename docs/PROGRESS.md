@@ -1,6 +1,6 @@
 # 0.7.0 · Contextual cues and dated goals
 
-Implementation complete. Release verification pending. See [release notes](RELEASE_NOTES_0.7.0.md) for scope. Native Obsidian interaction remains unverified.
+100% of this release scope complete. [Version 0.7.0](https://github.com/remriel/morning-pages-analytics/releases/tag/0.7.0) published from bf4a43d by the [release workflow](https://github.com/remriel/morning-pages-analytics/actions/runs/48892380095). 32 tests including browser checks, nine asset digests and four ZIP entries verified. All three plugin files match the local build after line-ending normalization. See [release notes](RELEASE_NOTES_0.7.0.md) for scope. Native Obsidian interaction remains unverified.
 
 # 0.6.8 analysis character limits
 
