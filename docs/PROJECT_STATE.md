@@ -1,3 +1,9 @@
+# 0.7.0 · Contextual cues and dated goals
+
+src/analysis.js supplies both the live matching rules and the copy vendored in Automatic Mood History 3.3.0. Cache version 4 recomputes derived statistics. Matched terms stay out of the cache. src/settings.js stores a dated goal map and src/history.js applies it to streaks. The optional dashboard integration reads getDayComparison on redraw and tolerates an absent companion plugin.
+
+**RESUME HERE** Verify the day comparison in a disposable vault with both plugins enabled. No live provider required.
+
 # 0.6.8 analysis character limits
 
 RESUME HERE: Advanced settings store nullable inclusive limits. Live stats, history indexing, and historical vocabulary check the full Markdown string length before analysis. History records persist the length; applying a limit rebuilds older records that lack it. A blank setting disables that bound.

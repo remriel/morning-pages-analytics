@@ -78,6 +78,7 @@ class WritingHistoryView extends ItemView {
     this.disposeCharts();
     this.disposeCharts = renderHistory(this.contentEl, {
       days: this.days,
+      moodForDate: date => this.plugin.app?.plugins?.getPlugin?.("automatic-mood-history")?.getDayComparison?.(date),
       today: moment().format("YYYY-MM-DD"),
       loading: Boolean(this.plugin.refreshing),
       status: this.plugin.status,
@@ -160,6 +161,7 @@ module.exports = class MorningPagesAnalytics extends Plugin {
       this.preferences = {
         minCharacters: Number.isSafeInteger(saved.minCharacters) && saved.minCharacters >= 0 && (maxCharacters === null || saved.minCharacters <= maxCharacters) ? saved.minCharacters : null,
         maxCharacters,
+        goalHistory: saved.goalHistory && typeof saved.goalHistory === "object" ? saved.goalHistory : {},
         wordGoal: Number.isSafeInteger(saved.wordGoal) && saved.wordGoal > 0 ? saved.wordGoal : 750,
         customWords: saved.customWords && typeof saved.customWords === "object" ? saved.customWords : {},
         wordListOverrides: normalizeWordListOverrides(saved.wordListOverrides),
@@ -173,7 +175,7 @@ module.exports = class MorningPagesAnalytics extends Plugin {
       for (const [path, entry] of this.records) {
         if (!this.isWithinCharacterLimits(entry.characters) || isExcluded({ path }, this.preferences.excludedFolders)) this.records.delete(path);
       }
-      configureAnalysis(this.preferences.wordGoal, this.preferences.customWords, this.preferences.wordListOverrides);
+      configureAnalysis(this.preferences.wordGoal, this.preferences.customWords, this.preferences.wordListOverrides, this.preferences.goalHistory);
     }, () => {});
     this.addSettingTab(new MorningPagesSettingsTab(this.app, this));
     this.registerView(STATS_VIEW, (leaf) => new WritingStatsView(leaf, this));
@@ -421,7 +423,9 @@ module.exports = class MorningPagesAnalytics extends Plugin {
     if (this.stopped || isExcluded(file, this.preferences.excludedFolders) || this.app.vault.getAbstractFileByPath(path) !== file || file.stat.mtime !== mtime || file.stat.size !== size) return false;
     if (!this.isWithinCharacterLimits(text.length)) return this.records.delete(path);
     const wordSettings = JSON.parse(analysisKey);
-    this.records.set(path, { path, date, ctime, mtime, size, characters: text.length, analysisKey, ...recordStats(analyzeWriting(noteBody(text), wordSettings.customWords, wordSettings.wordListOverrides)) });
+    const next = { path, date, ctime, mtime, size, characters: text.length, analysisKey, ...recordStats(analyzeWriting(noteBody(text), wordSettings.customWords, wordSettings.wordListOverrides)) };
+    if (before && JSON.stringify(before) === JSON.stringify(next)) return false;
+    this.records.set(path, next);
     return true;
   }
 
@@ -486,7 +490,7 @@ module.exports = class MorningPagesAnalytics extends Plugin {
     for (const [path, entry] of this.records) {
       if (!this.isWithinCharacterLimits(entry.characters)) this.records.delete(path);
     }
-    configureAnalysis(this.preferences.wordGoal, this.preferences.customWords, this.preferences.wordListOverrides);
+    configureAnalysis(this.preferences.wordGoal, this.preferences.customWords, this.preferences.wordListOverrides, this.preferences.goalHistory);
     await this.persist();
     await this.refreshHistory();
     if (this.activeFile) await this.inspect(this.activeFile);

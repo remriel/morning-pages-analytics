@@ -1,6 +1,6 @@
 const { getWordGoal, GROUPS } = require("./analysis.js");
 const DAY = 86400000;
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 const DATE_FORMAT_PRESETS = [
   ["YYYY-MM-DD", "2026-11-10"], ["YYYY.MM.DD", "2026.11.10"],
   ["YYYY_MM_DD", "2026_11_10"], ["YYYYMMDD", "20261110"],
@@ -152,7 +152,7 @@ function summarizeDays(days, today) {
   for (const day of days) {
     addStats(total, day);
     if (day.words > 0) writingDays++;
-    if (day.words < getWordGoal()) continue;
+    if (day.words < getWordGoal(day.date)) continue;
     goalDays++;
     const current = ordinal(day.date);
     streak = current === previous + 1 ? streak + 1 : 1;

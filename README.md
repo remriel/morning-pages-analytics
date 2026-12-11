@@ -42,7 +42,7 @@ The active-note view includes charts for:
 - Four paired mindset dimensions: social focus, positive/negative tone, certainty, and feeling/thinking.
 - Past/present/future cues, the five senses, and I/we/you/they pronouns.
 
-These charts count literal English word cues. They do not interpret context, negation, or sarcasm, and the built-in lists do not provide semantic analysis of other languages. Use them to explore recurring vocabulary and patterns. Words added per minute appears only when the stats pane observes enough editing activity to measure it.
+The English word lists skip common phrases such as “kind of” and short negations within a clause. The rules can miss sarcasm, quotations and complex sentences. Expand Matched words in Writing stats to see the evidence. Goal edits preserve earlier dates by default. Day detail can compare saved scores and source lists when Automatic Mood History 3.3.0 or later is running. This comparison stays on the device. Use them to explore recurring vocabulary and patterns. Words added per minute appears only when the stats pane observes enough editing activity to measure it.
 
 ### Set your goal and vocabulary
 
@@ -50,7 +50,7 @@ Settings are organized into **Writing**, **Word lists**, **History**, **Folders*
 
 Use **Advanced** to set a minimum or maximum number of characters per note. Notes outside the range are skipped in live stats, history, and word clouds. Both limits are off by default. The count includes the full Markdown note and its properties.
 
-In **Writing**, set **Daily word goal** to any positive whole number, including goals below the default of 750. The goal updates the live tracker, history charts, calendar, completion totals, and streaks, including past goal completion.
+In **Writing**, set **Daily word goal** to any positive whole number, including goals below the default of 750. The goal updates the live tracker, history charts, calendar, completion totals, and streaks, using the goal in effect on each date. Turn off **Apply changes from today** before editing to recalculate all dates.
 
 In **Word lists**, choose a group and category:
 

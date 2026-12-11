@@ -70,6 +70,15 @@ function categoryCard(parent, stats, name) {
   const node = card(parent, CATEGORY_NAMES[name]);
   const leading = dominant(stats, name);
   el(node, "div", `mpa-dominant mpa-color is-${leading.color}`, leading.label);
+  if (name === "feelings" && stats.evidence) {
+    const matches = GROUPS.feelings.flatMap(({ key, label }) => stats.evidence[key]
+      ? [label + " · " + stats.evidence[key].map(([word, n]) => word + (n > 1 ? " ×" + n : "")).join(", ")] : []);
+    if (matches.length) {
+      const detail = el(node, "details", "mpa-caption");
+      el(detail, "summary", "", leading.count === 1 ? "Single cue · weak evidence" : "Matched words");
+      for (const match of matches) el(detail, "p", "", match);
+    }
+  }
   const rows = GROUPS[name].map(({ label, key, color }) => [label, stats[name][key], `is-${color}`]);
   if (name === "feelings" || name === "topics") rows.sort((a, b) => b[1] - a[1]);
   bars(node, rows);
@@ -252,7 +261,7 @@ function drawChart(host, scale, options, width) {
       const value = series.value(row);
       if (value === null) continue;
       const mark = options.columns
-        ? svg(plot, "rect", { x: center(row) - columnWidth / 2, y: Math.min(bottom - 1, y(value)), width: columnWidth, height: Math.max(1, bottom - y(value)), class: `mpa-mark ${value >= getWordGoal() && scale.step === 1 ? "is-goal" : series.color}` })
+        ? svg(plot, "rect", { x: center(row) - columnWidth / 2, y: Math.min(bottom - 1, y(value)), width: columnWidth, height: Math.max(1, bottom - y(value)), class: `mpa-mark ${value >= getWordGoal(row.date) && scale.step === 1 ? "is-goal" : series.color}` })
         : svg(plot, "circle", { cx: center(row), cy: y(value), r: 3, class: `mpa-mark ${series.color}` });
       svg(mark, "title", {}, `${labelPeriod(row)} · ${series.label} ${number.format(value)}${options.percentage ? "%" : ""}`);
     }
@@ -354,7 +363,7 @@ function renderCalendar(root, state, days, pickDay, setMonth, period) {
     const date = isoDay(day);
     const record = days.get(date);
     const words = record?.words ?? 0;
-    const level = words >= getWordGoal() ? "is-goal" : words >= Math.ceil(getWordGoal() / 3) ? "is-mid" : words > 0 ? "is-low" : "is-empty";
+    const level = words >= getWordGoal(date) ? "is-goal" : words >= Math.ceil(getWordGoal(date) / 3) ? "is-mid" : words > 0 ? "is-low" : "is-empty";
     const label = `${displayDate(date)} · ${record ? `${number.format(words)} words` : "No indexed note"}`;
     const cell = record ? button(grid, String(day - start + 1), () => pickDay(date), `mpa-day ${level}`) : el(grid, "span", `mpa-day ${level}`, String(day - start + 1));
     cell.title = label;
@@ -363,6 +372,10 @@ function renderCalendar(root, state, days, pickDay, setMonth, period) {
     cell.dataset.day = date;
   }
   const key = el(root, "div", "mpa-calendar-key");
+  if (period.days.some(day => getWordGoal(day.date) !== getWordGoal())) {
+    el(key, "span", "", "Goal colors use the target in effect on each date.");
+    return;
+  }
   const middle = Math.ceil(getWordGoal() / 3);
   const levels = [["empty", "0"]];
   if (middle > 1) levels.push(["low", `1–${middle - 1}`]);
@@ -479,10 +492,21 @@ function renderHistory(root, input, state, actions) {
     return () => {};
   }
 
+  const patterns = el(root, "details", "mpa-caption");
+  el(patterns, "summary", "", "Writing by weekday and feeling diversity");
+  const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  for (const index of [1, 2, 3, 4, 5, 6, 0]) {
+    const dates = period.days.filter(day => day.words && new Date(day.date + "T00:00:00Z").getUTCDay() === index);
+    if (!dates.length) continue;
+    const average = Math.round(dates.reduce((sum, day) => sum + day.words, 0) / dates.length);
+    const diversity = dates.reduce((sum, day) => sum + Object.values(day.feelings).filter(Boolean).length, 0);
+    el(patterns, "p", "", `${weekdays[index]} · ${dates.length} writing days · ${average} words/day · ${(diversity / dates.length).toFixed(1)} feeling categories/day`);
+  }
   const scale = seriesBuckets(period);
   const grain = scale.step === 1 ? "day" : scale.step === 7 ? "7-day period" : `${scale.step}-day period`;
-  const output = card(root, "Words over time", `Words per ${grain}${scale.step === 1 ? ` · dashed line shows the ${getWordGoal()}-word goal` : ""}`);
-  addChart(output, scale, { label: "Words over time", columns: true, guide: scale.step === 1 ? getWordGoal() : null, series: [{ label: "Words", value: (row) => row.words, color: "is-volume" }] }, disposers);
+  const fixedGoal = scale.step === 1 && period.days.every(day => getWordGoal(day.date) === getWordGoal());
+  const output = card(root, "Words over time", `Words per ${grain}${fixedGoal ? ` · dashed line shows the ${getWordGoal()}-word goal` : ""}`);
+  addChart(output, scale, { label: "Words over time", columns: true, guide: fixedGoal ? getWordGoal() : null, series: [{ label: "Words", value: (row) => row.words, color: "is-volume" }] }, disposers);
 
   const trend = el(root, "div", "mpa-history-grid");
   addTrend(trend, scale, state, actions, disposers);
@@ -520,7 +544,25 @@ function renderHistory(root, input, state, actions) {
   for (const item of [...period.days].reverse()) el(detailSelect, "option", "", displayDate(item.date)).value = item.date;
   detailSelect.value = day.date;
   detailSelect.addEventListener("change", () => actions.change({ day: detailSelect.value, month: monthStart(detailSelect.value) }, "select.mpa-day-select"));
+  el(detail, "p", "mpa-caption", "Daily goal · " + getWordGoal(day.date) + " words");
   metrics(detail, [["Words", day.words], ["Sentences", day.sentences], ["Positive cues", day.positive], ["Negative cues", day.negative]]);
+  const feeling = dominant(day, "feelings");
+  el(detail, "p", "mpa-caption", `Leading feeling cue · ${feeling.label}${feeling.count === 1 ? " (single match)" : ""}`);
+  const mood = input.moodForDate?.(day.date);
+  if (mood) {
+    const comparison = el(detail, "details", "mpa-caption");
+    el(comparison, "summary", "", "Compare with Automatic Mood History");
+    el(comparison, "p", "", `Mood ${mood.score == null ? "unscored" : mood.score + "/10"} · ${mood.source} · confidence ${mood.confidence}`);
+    if (mood.personal) el(comparison, "p", "", "My mood · " + mood.personal + "/10");
+    const writing = new Set(day.entries.map(entry => entry.path));
+    const sources = new Set(mood.paths);
+    const extra = [...sources].filter(path => !writing.has(path));
+    const missing = [...writing].filter(path => !sources.has(path));
+    el(comparison, "p", "", `Shared notes · ${writing.size - missing.length}`);
+    if (extra.length) el(comparison, "p", "", "Mood History only · " + extra.join(", "));
+    if (missing.length) el(comparison, "p", "", "Writing history only · " + missing.join(", "));
+    if (mood.coverage) el(comparison, "p", "", mood.coverage);
+  }
   const notes = el(detail, "ul", "mpa-notes");
   for (const entry of input.noteOrder === "oldest" ? [...day.entries].reverse() : day.entries) {
     const row = el(notes, "li");

@@ -1,3 +1,7 @@
+# 0.7.0 · Contextual cues and dated goals
+
+Implementation complete. Release verification pending. See [release notes](RELEASE_NOTES_0.7.0.md) for scope. Native Obsidian interaction remains unverified.
+
 # 0.6.8 analysis character limits
 
 Implemented Advanced settings with two independent limits disabled by default. The local browser-enabled suite passed all 30 tests, including the 99,999/100,000 boundary, cached history removal, and settings validation. The tagged release workflow builds and publishes distribution assets.

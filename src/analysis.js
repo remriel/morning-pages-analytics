@@ -1,7 +1,10 @@
 const WORD_GOAL = 750;
 let configuredGoal = WORD_GOAL;
 let configuredWordLists = {};
-function getWordGoal() { return configuredGoal; }
+let goals = [];
+function getWordGoal(date) {
+  return date ? goals.find(([start]) => start <= date)?.[1] ?? configuredGoal : configuredGoal;
+}
 function categoryWords(name, key, defaults, additions, overrides) {
   const replacement = overrides?.[name]?.[key];
   const added = additions?.[name]?.[key];
@@ -20,7 +23,9 @@ function normalizeWordListOverrides(overrides) {
   return result;
 }
 
-function configureAnalysis(goal, additions = {}, overrides = {}) {
+function configureAnalysis(goal, additions = {}, overrides = {}, history = {}) {
+  goals = Object.entries(history || {}).filter(([date, value]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isSafeInteger(value) && value > 0)
+    .sort(([a], [b]) => b.localeCompare(a));
   configuredGoal = Number.isSafeInteger(goal) && goal >= 1 ? goal : WORD_GOAL;
   configuredWordLists = {};
   for (const [name, group] of Object.entries(GROUPS)) {
@@ -40,7 +45,7 @@ const GROUPS = {
     ["anger", "Anger", "red", "angry anger annoyed bitter furious frustration frustrated hate irritated outrage rage resent resentful"],
     ["surprise", "Surprise", "amber", "astonished disbelief shocked startling sudden surprise surprised unexpected unexpectedly wow"],
     ["sadness", "Sadness", "blue", "cry cried crying disappointed grief grief-stricken grieving heartbroken lonely loss melancholy miserable sad sadness sorrow tears unhappy"],
-    ["joy", "Joy", "green", "amused cheerful delighted enjoy enjoyed excited fun glad happiness happy joy joyful laugh laughed smile smiled thrilled"],
+    ["joy", "Joy", "green", "amused cheerful delighted enjoy enjoyed excited fun glad happiness happy hopeful joy joyful laugh laughed smile smiled thrilled"],
     ["pride", "Pride", "orange", "accomplished achievement brave confidence confident courage earned empowered proud pride satisfied success triumphant"],
   ]),
   topics: groups([
@@ -95,7 +100,7 @@ const STOP = wordSet("a about after all also am an and any are as at back be bec
 
 function prose(markdown) {
   let fence = null;
-  return markdown.replace(/%%[\s\S]*?%%|<!--[\s\S]*?-->/g, " ").split(/\r?\n/).map((line) => {
+  return markdown.replace(/%%[\s\S]*?(?:%%|$)|<!--[\s\S]*?(?:-->|$)/g, " ").split(/\r?\n/).map((line) => {
     const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
     if (fence) {
       if (marker && marker[1][0] === fence[0] && marker[1].length >= fence.length && !marker[2].trim()) fence = null;
@@ -134,13 +139,38 @@ function rankKeywords(counts, limit = 40) {
   return [...counts].sort(([a, n], [b, m]) => m - n || a.localeCompare(b)).slice(0, limit);
 }
 
+// Preserve word totals and topic references. Only evaluative cues use context.
+function contextualCues(text) {
+  const cues = new Map();
+  for (const clause of text.toLowerCase().replaceAll("’", "'").split(/[.!?,;:\n…]|\b(?:but|yet|however|although)\b/u)) {
+    const tokens = clause.match(WORD) || [];
+    for (let i = 0; i < tokens.length; i++) {
+      const word = tokens[i];
+      if (word === "kind" && tokens[i + 1] === "of") continue;
+      if (word === "care" && /^(?:about|of)$/.test(tokens[i + 1])) continue;
+      const prior = tokens.slice(Math.max(0, i - 3), i);
+      if (prior.some((token, j) => /^(?:no|never|without|neither|nor)$|n't$/.test(token) ||
+          (token === "not" && prior[j + 1] !== "only"))) continue;
+      cues.set(word, (cues.get(word) || 0) + 1);
+    }
+  }
+  return cues;
+}
+
 function analyzeWriting(markdown, customWords, wordListOverrides) {
   const text = prose(markdown);
   const frequencies = frequenciesOf(text);
-  const count = (set) => [...set].reduce((sum, token) => sum + (frequencies.get(token) ?? 0), 0);
+  const cues = contextualCues(text);
+  const evidence = {};
+  const count = (name, key, set) => {
+    const source = name === "feelings" || (name === "mindset" && ["positive", "negative"].includes(key)) ? cues : frequencies;
+    const hits = [...set].filter(token => source.has(token));
+    if (name === "feelings" && hits.length) evidence[key] = hits.map(token => [token, source.get(token)]);
+    return hits.reduce((sum, token) => sum + source.get(token), 0);
+  };
   const hasWords = (part) => /[\p{L}\p{N}]/u.test(part);
   const breakdowns = Object.fromEntries(Object.entries(GROUPS).map(([name, group]) => [name,
-    Object.fromEntries(group.map(({ key, words }) => [key, count(
+    Object.fromEntries(group.map(({ key, words }) => [key, count(name, key,
       customWords !== undefined || wordListOverrides !== undefined
         ? categoryWords(name, key, words, customWords, wordListOverrides)
         : configuredWordLists[name]?.[key] || words,
@@ -152,6 +182,7 @@ function analyzeWriting(markdown, customWords, wordListOverrides) {
     paragraphs: text.split(/\n\s*\n/u).filter(hasWords).length,
     sentences: text.split(/[.!?…]+["'”’)]*(?=\s|$)|\n\s*\n/u).filter(hasWords).length,
     ...breakdowns,
+    evidence,
     positive: breakdowns.mindset.positive,
     negative: breakdowns.mindset.negative,
     keywords: keywordsFrom(frequencies),

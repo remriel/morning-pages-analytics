@@ -74,7 +74,10 @@ function createSettingsTab(PluginSettingTab, Setting) {
     }
 
     renderWriting(panel) {
-      this.heading(panel, "A goal that fits your day", "Your daily goal applies to the live tracker, calendar, completion totals and streaks. Changing it also recalculates past goal completion.");
+      this.heading(panel, "A goal that fits your day", "Your daily goal applies to the live tracker, calendar, completion totals and streaks. Choose whether to keep earlier goals before editing.");
+      let preserve = true;
+      new Setting(panel).setName("Apply changes from today").setDesc("Turn off to reset the goal for all dates on your next edit.")
+        .addToggle(toggle => toggle.setValue(preserve).onChange(value => { preserve = value; }));
       const message = element(panel, "p", "mpa-settings-status");
       message.setAttribute("role", "status");
       new Setting(panel).setName("Daily word goal").setDesc("Any positive whole number. The default is 750 words.")
@@ -91,7 +94,11 @@ function createSettingsTab(PluginSettingTab, Setting) {
             text.inputEl.setCustomValidity(valid ? "" : "Enter a positive whole number.");
             message.textContent = valid ? "Saving goal…" : "Enter a whole number greater than zero, such as 100, 300 or 1000.";
             if (!valid) return;
-            this.plugin.preferences.wordGoal = goal;
+            const prefs = this.plugin.preferences;
+            const now = new Date();
+            const today = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+            prefs.goalHistory = preserve ? { "0000-01-01": prefs.wordGoal, ...prefs.goalHistory, [today]: goal } : {};
+            prefs.wordGoal = goal;
             await this.plugin.applyAnalysisSettings();
             message.textContent = "Goal saved. Your tracker and history are updated.";
           });

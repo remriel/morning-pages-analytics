@@ -33,7 +33,7 @@ test("folder history migrates, refreshes arbitrary notes, and retains creation d
   assert.equal(plugin.customFolders[0], "Journal");
   await plugin.applyFolderChange();
   assert.equal(plugin.records.get(file.path).date, "2026-11-03");
-  assert.equal(plugin.saved.version, 3);
+  assert.equal(plugin.saved.version, 4);
   file.stat.mtime = 9000;
   await plugin.updatePaths([file.path]);
   assert.equal(plugin.records.get(file.path).date, "2026-11-03");
