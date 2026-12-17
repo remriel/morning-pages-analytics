@@ -1,6 +1,10 @@
 const { getWordGoal, GROUPS } = require("./analysis.js");
 const DAY = 86400000;
 const CACHE_VERSION = 4;
+const HISTORY_RANGE_OPTIONS = [
+  [7, "7 days"], [14, "14 days"], [30, "30 days"], [60, "60 days"], [90, "90 days"], [180, "180 days"],
+  [365, "1 year"], [730, "2 years"], [1095, "3 years"], [0, "All dates"],
+];
 const DATE_FORMAT_PRESETS = [
   ["YYYY-MM-DD", "2026-11-10"], ["YYYY.MM.DD", "2026.11.10"],
   ["YYYY_MM_DD", "2026_11_10"], ["YYYYMMDD", "20261110"],
@@ -178,4 +182,4 @@ function seriesBuckets(window) {
   return { first, last, step, buckets: [...buckets.values()] };
 }
 
-module.exports = { DATE_FORMAT_PRESETS, normalizeFolderRule, CACHE_VERSION, dailyDate, includedDate, isExcluded, normalizeFolders, ordinal, isoDay, validDay, recordStats, loadRecords, groupDays, historyWindow, previousWindow, summarizeDays, seriesBuckets, combineKeywords };
+module.exports = { HISTORY_RANGE_OPTIONS, DATE_FORMAT_PRESETS, normalizeFolderRule, CACHE_VERSION, dailyDate, includedDate, isExcluded, normalizeFolders, ordinal, isoDay, validDay, recordStats, loadRecords, groupDays, historyWindow, previousWindow, summarizeDays, seriesBuckets, combineKeywords };

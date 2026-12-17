@@ -90,3 +90,20 @@ test("invalid saved range state is ignored", async () => {
   const view = await open();
   assert.equal(view.state.range, 30);
 });
+
+test("2 and 3 year ranges survive save, restart and explicit defaults", async () => {
+  for (const range of [730, 1095]) {
+    const { plugin, open, saved } = fixture();
+    await plugin.ready;
+    const view = await open();
+    view.contentEl.actions.change({ range, rangeChosen: true });
+    await plugin.writeTail;
+    assert.equal(saved().preferences.lastHistoryRange.range, range);
+    const restarted = fixture(saved());
+    await restarted.plugin.ready;
+    assert.equal((await restarted.open()).state.range, range);
+    const configured = fixture({ preferences: { defaultRange: range } });
+    await configured.plugin.ready;
+    assert.equal((await configured.open()).state.range, range);
+  }
+});

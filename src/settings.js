@@ -1,5 +1,5 @@
 const { GROUPS } = require("./analysis.js");
-const { DATE_FORMAT_PRESETS, normalizeFolderRule, normalizeFolders } = require("./history.js");
+const { HISTORY_RANGE_OPTIONS, DATE_FORMAT_PRESETS, normalizeFolderRule, normalizeFolders } = require("./history.js");
 
 const SECTIONS = { writing: "Writing", words: "Word lists", history: "History", folders: "Folders", advanced: "Advanced" };
 const GROUP_LABELS = { feelings: "Feelings", topics: "Topics", mindset: "Mindset", time: "Time orientation", senses: "Senses", pronouns: "Pronouns" };
@@ -228,7 +228,7 @@ function createSettingsTab(PluginSettingTab, Setting) {
       this.dropdownSetting(panel, "Default history range").setDesc("Choose the range when opening history. Last used remembers your previous preset, period, or custom dates.")
         .addDropdown((dropdown) => {
           dropdown.addOptions({ last: "Last used" })
-            .addOptions({ "7": "7 days", "14": "14 days", "30": "30 days", "60": "60 days", "90": "90 days", "180": "180 days", "365": "1 year", "0": "All dates" })
+            .addOptions(Object.fromEntries(HISTORY_RANGE_OPTIONS))
             .setValue(this.plugin.preferences.defaultRange === null ? "last" : String(this.plugin.preferences.defaultRange));
           labelInput(dropdown.selectEl, "Default history range");
           dropdown.onChange(async (value) => {

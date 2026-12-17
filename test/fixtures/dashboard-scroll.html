@@ -113,7 +113,9 @@
     view.draw();
     sameScroll(before, "background redraw changed scroll position");
 
-    for (const days of [14, 60, 180]) {
+    const longOptions = Array.from(root.querySelector(".mpa-range").options).slice(-4);
+    assert(longOptions.map(o => o.textContent).join("|") === "2 years|3 years|All dates|Custom range", "long ranges are not available in the existing dropdown");
+    for (const days of [14, 60, 180, 730, 1095]) {
       selectValue(".mpa-range", String(days));
       const initial = root.querySelector(".mpa-caption").textContent;
       root.querySelector(".mpa-range-prev").click();

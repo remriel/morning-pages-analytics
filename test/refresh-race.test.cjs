@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 function plugin() {
-  const sandbox = { module: { exports: {} }, analysis: {}, history: {},
+  const sandbox = { module: { exports: {} }, analysis: {}, history: require("../src/history.js"),
     settings: { createSettingsTab: () => class {} }, dashboard: {}, setTimeout, clearTimeout,
     require: () => ({ Plugin: class {}, ItemView: class {} }) };
   vm.runInNewContext(fs.readFileSync(require.resolve('../src/plugin.js'), 'utf8'), sandbox);

@@ -1,12 +1,12 @@
 const { ItemView, MarkdownView, Plugin, PluginSettingTab, Setting, getFrontMatterInfo, moment, normalizePath } = require("obsidian");
 const { analyzeWriting, keywordCounts, configureAnalysis, normalizeWordListOverrides } = analysis;
-const { normalizeFolderRule, CACHE_VERSION, includedDate, isExcluded, normalizeFolders, recordStats, loadRecords, groupDays, combineKeywords, validDay } = history;
+const { HISTORY_RANGE_OPTIONS, normalizeFolderRule, CACHE_VERSION, includedDate, isExcluded, normalizeFolders, recordStats, loadRecords, groupDays, combineKeywords, validDay } = history;
 const { renderStats, renderHistory, renderVocabulary } = dashboard;
 
 const STATS_VIEW = "morning-pages-analytics";
 const HISTORY_VIEW = "morning-pages-history";
 const DEFAULT_DAILY = { folder: "", format: "YYYY-MM-DD", template: "" };
-const HISTORY_RANGE_VALUES = [0, 7, 14, 30, 60, 90, 180, 365];
+const HISTORY_RANGE_VALUES = HISTORY_RANGE_OPTIONS.map(([value]) => value);
 
 function savedHistoryRange(value) {
   if (!value || typeof value !== "object") return null;

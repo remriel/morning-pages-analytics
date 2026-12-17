@@ -138,3 +138,15 @@ test("cache load validates records and strips transient vocabulary", () => {
   assert.equal(Object.hasOwn(item, "keywords"), false);
   assert.equal(loadRecords({ version: 1, entries: [...records.values()] }).size, 0);
 });
+
+test("2 and 3 year history ranges include exactly their rolling windows", () => {
+  const dates = ["2023-12-17", "2023-12-18", "2024-12-16", "2024-12-17", "2026-12-16"];
+  const records = dates.map((date) => ({ date }));
+  const two = historyWindow(records, "2026-12-16", 730);
+  const three = historyWindow(records, "2026-12-16", 1095);
+  assert.deepEqual([two.start, two.end], ["2024-12-17", "2026-12-16"]);
+  assert.deepEqual([three.start, three.end], ["2023-12-18", "2026-12-16"]);
+  assert.deepEqual(two.days.map(({date}) => date), dates.slice(3));
+  assert.deepEqual(three.days.map(({date}) => date), dates.slice(1));
+  assert.equal(previousWindow(records, two).end, "2024-12-16");
+});
