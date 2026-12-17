@@ -1,5 +1,5 @@
 const { getWordGoal, GROUPS, PAIRS, rankKeywords } = require("./analysis.js");
-const { ordinal, isoDay, validDay, groupDays, historyWindow, previousWindow, summarizeDays, seriesBuckets } = require("./history.js");
+const { HISTORY_RANGE_OPTIONS, ordinal, isoDay, validDay, groupDays, historyWindow, previousWindow, summarizeDays, seriesBuckets } = require("./history.js");
 const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const dateLabel = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const tickLabel = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
@@ -440,7 +440,7 @@ function renderHistory(root, input, state, actions) {
   const tools = el(root, "div", "mpa-actions mpa-history-tools");
   const rangeLabel = el(tools, "label", "mpa-field", "Date range");
   const range = el(rangeLabel, "select", "dropdown");
-  for (const [value, label] of [[7, "7 days"], [14, "14 days"], [30, "30 days"], [60, "60 days"], [90, "90 days"], [180, "180 days"], [365, "1 year"], [0, "All dates"], ["custom", "Custom range"]]) {
+  for (const [value, label] of [...HISTORY_RANGE_OPTIONS, ["custom", "Custom range"]]) {
     el(range, "option", "", label).value = String(value);
   }
   range.value = String(state.range);

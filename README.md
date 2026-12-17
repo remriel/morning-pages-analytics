@@ -12,7 +12,7 @@ Analyze the note you're writing, then explore how your writing changes across Da
 
 - **Live writing stats:** Word count, progress toward your daily goal, a word cloud, and charts for the active note.
 - **Writing history:** Word totals, writing and goal streaks, trends, language composition, and a calendar with individual-day inspection.
-- **Flexible periods:** 7, 14, 30, 60, 90, 180, or 365 days, all dates, or a custom range. Move backward or forward through preset periods and compare a finite range with the preceding period. Choose a default opening range or reopen the last range you used.
+- **Flexible periods:** 7, 14, 30, 60, 90, or 180 days; 1, 2, or 3 years (365, 730, or 1,095 days); all dates; or a custom range. Move backward or forward through preset periods and compare a finite range with the preceding period. Choose a default opening range or reopen the last range you used.
 - **Your own goals and word lists:** Set a daily word goal, edit the words behind each category, and add your own vocabulary.
 - **Multiple writing folders:** Include Daily Notes and other journal folders, with folder suggestions and a choice of filename dates or creation timestamps.
 
